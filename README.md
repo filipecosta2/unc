@@ -4,20 +4,42 @@ Schedules tasks on the cores of a server so the total waiting cost `sum(w * (sta
 
 Each task is `(arrival, duration, cores, weight)` and needs `cores` adjacent cores. `solve()` returns `(start_time, first_core)` per task, in input order, or `None` if a task needs more cores than exist.
 
+## The idea in plain words
+
+- A computer has a few **cores** (think: workers).
+- **Tasks** show up over time. Each one needs some workers at once, for some time.
+- A task that has to wait is annoying. Important tasks (high weight) are more annoying to keep waiting.
+- **Goal:** pick when and where each task runs so the total annoyance is as small as possible.
+
 ## Example
 
-3 cores and tasks `(arrival, duration, cores, weight)`: A `(0,3,2,1)`, B `(0,2,1,5)`, C `(1,2,3,2)`.
+3 workers (cores). 3 tasks:
+
+| Task | Arrives at | Runs for | Workers needed | Importance |
+|------|-----------|----------|----------------|-----------|
+| A    | 0         | 3        | 2              | 1         |
+| B    | 0         | 2        | 1              | 5         |
+| C    | 1         | 2        | 3              | 2         |
+
+Each column below is one moment in time:
 
 ```
-time    0   1   2   3   4
-core 0  B   B   .   C   C
-core 1  A   A   A   C   C
-core 2  A   A   A   C   C
+time      0   1   2   3   4
+worker 0  B   B   .   C   C
+worker 1  A   A   A   C   C
+worker 2  A   A   A   C   C
 ```
 
-A and B start on arrival. C needs all 3 cores, so it waits from 1 to 3: cost `2 * 2 = 4`. `solve()` returns `[(0, 1), (0, 0), (3, 0)]`.
+1. At time 0, A and B arrive and there is room for both, so they start. No waiting.
+2. At time 1, C arrives but needs all 3 workers, and A and B are still busy.
+3. C waits until time 3. That is 2 minutes of waiting x importance 2 = **cost 4**.
+4. No other order does better, so this is the answer.
 
-A\* explores the possible orders step by step, always expanding the state with the lowest `cost so far + h`. Since `h` never overestimates, the first complete schedule it reaches is optimal.
+`solve()` returns, for each task, `(start time, first worker)`: `[(0, 1), (0, 0), (3, 0)]`.
+
+## How the program finds the best plan
+
+It tries one decision at a time (start this task here, or wait), like a maze where each step is a choice. Trying every path would take forever, so before each step it guesses "how much waiting is still unavoidable?" and follows the cheapest-looking path first (this is A\*). The guess is never too pessimistic, so the first complete plan it finishes is guaranteed to be the best.
 
 ## How it works
 
