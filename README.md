@@ -4,6 +4,12 @@ Schedules tasks on the cores of a server so the total waiting cost `sum(w * (sta
 
 Each task is `(arrival, duration, cores, weight)` and needs `cores` adjacent cores. `solve()` returns `(start_time, first_core)` per task, in input order, or `None` if a task needs more cores than exist.
 
+## ELI5
+
+Imagine a row of seats at a cinema and groups of friends arriving at different times. Each group needs a few seats next to each other for a set time, and some groups are more impatient (higher weight) than others. We want to seat everyone so the total impatience while waiting is as low as possible.
+
+The program tries seating choices one step at a time, always continuing with the most promising option. To judge "promising" it adds up what has already been waited plus a guess of how much more waiting is unavoidable. The guess is never too pessimistic, so the first complete plan it finishes is guaranteed to be the best one.
+
 ## How it works
 
 ```mermaid
