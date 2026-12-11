@@ -123,6 +123,8 @@ class CRSproblem(search.Problem):
     def solve(self):
         """Calls the informed search algorithm chosen (A* with the heuristic h).
         Returns a solution using the specified format"""
+        if any(t[2] > self.S for t in self.tasks):
+            return None
         node= search.astar_search(self, self.h)
         if node is None:
             return None
@@ -142,7 +144,8 @@ class CRSproblem(search.Problem):
     def load(self, fh):
         """Loads a CRS problem from the file object fh.
         It may initialize self.initial here"""
-        lines = [line.split() for line in fh if line.strip() != '' and line.strip()[0] != '#']
+        lines = [line.split('#')[0].split() for line in fh]
+        lines = [line for line in lines if line]
         # if we encounter an empty file we give an empty list
         if len(lines) == 0:
             self.initial = (0,(),(),())

@@ -1,0 +1,24 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch AIMA search.py and utils.py
+        run: |
+          pip install numpy
+          for f in search utils; do
+            curl -fsSL https://raw.githubusercontent.com/aimacode/aima-python/master/aima/$f.py -o $f.py
+          done
+          sed -i 's/from aima.utils import/from utils import/' search.py
+      - name: Run tests
+        run: python tests/test_solution.py
