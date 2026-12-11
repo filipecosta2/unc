@@ -41,6 +41,24 @@ worker 2  A   A   A   C   C
 
 It tries one decision at a time (start this task here, or wait), like a maze where each step is a choice. Trying every path would take forever, so before each step it guesses "how much waiting is still unavoidable?" and follows the cheapest-looking path first (this is A\*). The guess is never too pessimistic, so the first complete plan it finishes is guaranteed to be the best.
 
+## How the cost is calculated
+
+**Real cost** of a plan: for every task, `importance x (start time - arrival time)`, then add them up.
+
+| Task | Start - Arrival | x Importance | Cost |
+|------|-----------------|--------------|------|
+| A    | 0 - 0 = 0       | x 1          | 0    |
+| B    | 0 - 0 = 0       | x 5          | 0    |
+| C    | 3 - 1 = 2       | x 2          | 4    |
+
+Total = **4**. In the code, this is added as time passes: every time we "wait" `dt`, we pay `dt x (importance of everyone who has arrived but not started)`.
+
+**The guess (`h`)**: for each task still waiting, ask "when is the earliest it could possibly start?" looking only at what is running now, then multiply by its importance.
+
+Example: at time 1, A and B are running (A has 2 left, B has 1 left) and C is waiting. C needs all 3 workers, so it cannot start before A finishes, which is in 2 time units. Guess = `2 x 2 = 4`.
+
+The program ranks every option by `cost so far + guess`. Here that is `0 + 4 = 4`, which turns out to be exactly right. The guess can be too low but never too high, and that is why the first full plan it finishes is the best.
+
 ## How it works
 
 ```mermaid
