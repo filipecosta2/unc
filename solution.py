@@ -41,15 +41,16 @@ class CRSproblem(search.Problem):
                     if t != a and not any(c in freed for c in cores):
                         continue
                     actions.append(("start",i,v))
-        if self.next_event(state) is not None:
-            actions.append(("wait",))
+        dt = self.next_event(state)
+        if dt is not None:
+            actions.append(("wait", dt))
         return actions
     def result(self, state, action):
         """Returns the state that results from executing the given action
         in the given state"""
         t, busy, pending, freed = state
         if action[0] == "wait":
-            dt = self.next_event(state)
+            dt = action[1]
             t += dt
             freed = tuple(c for c in range(self.S) if busy[c]== dt)
             busy=tuple(max(r -dt, 0)for r in busy)
@@ -74,26 +75,16 @@ class CRSproblem(search.Problem):
         if action[0] == "start":
             return c 
         # waiting :the tasks that have arrived and not started pay their weight
-        dt = self.next_event(state1)
+        dt = action[1]
         t, busy, waiting, freed = state1
         sum_weight = sum(self.tasks[i][3] for i in waiting if self.tasks[i][0] <= t)
         return c + (dt*sum_weight)
 
     def h(self, node):
-        """Heuristic: an estimate of the waiting cost that is still left.
-        A pending task can not start before it arrives and before there is
-        a free window of s cores next to each other. Here we only look at the
-        tasks that are already running (we ignore the other pending tasks),
-        so the real wait can only be bigger. We add w * (that wait) for every
-        pending task.
-        Big tasks (more than half of the cores) can never run at the same time,
-        so only one of them can go first and all the others have to wait at least
-        until the shortest big task ends. In the best case the one that goes first
-        is the heaviest one. We also compute this wait and keep the bigger of the
-        two values (both are relaxed problems, so the max is still admissible).
-        It never overestimates, so it is admissible. It is also consistent:
-        when we wait dt every wait goes down by at most dt, and the arrived
-        tasks pay w*dt for it, and starting a task only makes the others wait more."""
+        """Admissible and consistent heuristic: sum of w * (earliest possible wait)
+        over the pending tasks, looking only at the running tasks. Tasks needing
+        more than half of the cores cannot overlap, so for those we also use a
+        second bound (all but the first wait for the shortest one) and take the max."""
         t, busy, pending, freed = node.state
         total = 0
         big = []
@@ -134,7 +125,7 @@ class CRSproblem(search.Problem):
         now = 0
         for action in node.solution():
             if action[0]== "wait":
-                now += self.next_event(state)
+                now += action[1]
             else:
                 (_, i, v) = action
                 sol[i]=(now, v)

@@ -17,7 +17,7 @@ jobs:
         run: |
           pip install numpy
           for f in search utils; do
-            curl -fsSL https://raw.githubusercontent.com/aimacode/aima-python/master/aima/$f.py -o $f.py
+            curl -fsSL https://raw.githubusercontent.com/aimacode/aima-python/f2b817e70b5f52dbb1cdc35cf5aff209779ead77/aima/$f.py -o $f.py
           done
           sed -i 's/from aima.utils import/from utils import/' search.py
       - name: Run tests
