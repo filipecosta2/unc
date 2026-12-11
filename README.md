@@ -4,11 +4,20 @@ Schedules tasks on the cores of a server so the total waiting cost `sum(w * (sta
 
 Each task is `(arrival, duration, cores, weight)` and needs `cores` adjacent cores. `solve()` returns `(start_time, first_core)` per task, in input order, or `None` if a task needs more cores than exist.
 
-## ELI5
+## Example
 
-Imagine a row of seats at a cinema and groups of friends arriving at different times. Each group needs a few seats next to each other for a set time, and some groups are more impatient (higher weight) than others. We want to seat everyone so the total impatience while waiting is as low as possible.
+3 cores and tasks `(arrival, duration, cores, weight)`: A `(0,3,2,1)`, B `(0,2,1,5)`, C `(1,2,3,2)`.
 
-The program tries seating choices one step at a time, always continuing with the most promising option. To judge "promising" it adds up what has already been waited plus a guess of how much more waiting is unavoidable. The guess is never too pessimistic, so the first complete plan it finishes is guaranteed to be the best one.
+```
+time    0   1   2   3   4
+core 0  B   B   .   C   C
+core 1  A   A   A   C   C
+core 2  A   A   A   C   C
+```
+
+A and B start on arrival. C needs all 3 cores, so it waits from 1 to 3: cost `2 * 2 = 4`. `solve()` returns `[(0, 1), (0, 0), (3, 0)]`.
+
+A\* explores the possible orders step by step, always expanding the state with the lowest `cost so far + h`. Since `h` never overestimates, the first complete schedule it reaches is optimal.
 
 ## How it works
 
